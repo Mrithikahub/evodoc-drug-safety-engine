@@ -197,4 +197,8 @@ evodoc-drug-safety-engine/
 
 
 ## 🔗 Links
-- **LinkedIn Post:** https://www.linkedin.com/posts/mrithika-kumar-a12865316_backenddevelopment-buildinpublic-healthtech-activity-7451995753318645760-LIyv?utm_source=share&utm_medium=member_desktop&rcm=ACoAAFA3jW4BrIf4fMcQu117Dlxyd5P5U8VBghE 
+- **LinkedIn Post:** https://www.linkedin.com/posts/mrithika-kumar-a12865316_backenddevelopment-buildinpublic-healthtech-activity-7451995753318645760-LIyv?utm_source=share&utm_medium=member_desktop&rcm=ACoAAFA3jW4BrIf4fMcQu117Dlxyd5P5U8VBghE
+
+- ## Deployed Link
+[https://evodoc-drug-safety-engine-production.up.railway.app/docs](https://evodoc-drug-safety-engine-production.up.railway.app/docs)
+
