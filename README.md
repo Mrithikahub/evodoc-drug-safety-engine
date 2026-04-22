@@ -176,3 +176,25 @@ evodoc-drug-safety-engine/
 ├── requirements.txt
 └── .env.example
 ```
+
+## Screenshots
+
+###  API Response (llm_used: true)
+<img width="1252" height="852" alt="WhatsApp Image 2026-04-22 at 10 52 01 PM" src="https://github.com/user-attachments/assets/2e87ea7d-34de-4f2f-a7f2-99500859410b" />
+
+
+###  62 Tests Passing
+<img width="1141" height="921" alt="image" src="https://github.com/user-attachments/assets/9a9d37fa-6a03-448a-ba32-67d8d1319cb7" />
+
+
+###  Swagger UI
+<img width="1600" height="765" alt="image" src="https://github.com/user-attachments/assets/ecc2e637-f282-4916-82fa-99cc96ab5947" />
+
+
+###  LinkedIn Post
+<img width="1600" height="695" alt="image" src="https://github.com/user-attachments/assets/6f555a7a-cb30-48fc-8083-ce2249ff818e" />
+
+
+
+## 🔗 Links
+- **LinkedIn Post:** https://www.linkedin.com/posts/mrithika-kumar-a12865316_backenddevelopment-buildinpublic-healthtech-activity-7451995753318645760-LIyv?utm_source=share&utm_medium=member_desktop&rcm=ACoAAFA3jW4BrIf4fMcQu117Dlxyd5P5U8VBghE 
