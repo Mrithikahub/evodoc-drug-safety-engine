@@ -1,0 +1,147 @@
+{
+  "interactions": [
+    {
+      "drugs": ["warfarin", "aspirin"],
+      "severity": "high",
+      "mechanism": "Additive anticoagulant and antiplatelet effects synergistically increase bleeding risk",
+      "clinical_recommendation": "Avoid combination; if clinically necessary monitor INR closely and watch for signs of bleeding"
+    },
+    {
+      "drugs": ["warfarin", "ibuprofen"],
+      "severity": "high",
+      "mechanism": "NSAIDs displace warfarin from plasma proteins and inhibit platelet aggregation, dramatically increasing bleeding risk",
+      "clinical_recommendation": "Avoid; use paracetamol for analgesia if anticoagulation required; monitor INR if combination unavoidable"
+    },
+    {
+      "drugs": ["simvastatin", "clarithromycin"],
+      "severity": "high",
+      "mechanism": "Clarithromycin inhibits CYP3A4, the primary metabolic pathway for simvastatin, leading to markedly elevated simvastatin plasma levels",
+      "clinical_recommendation": "Suspend simvastatin during clarithromycin therapy; switch to a non-CYP3A4-metabolised statin such as rosuvastatin if ongoing statin therapy is needed"
+    },
+    {
+      "drugs": ["ssri", "tramadol"],
+      "severity": "high",
+      "mechanism": "Both agents increase serotonergic activity; combined use can precipitate serotonin syndrome (hyperthermia, rigidity, clonus, agitation)",
+      "clinical_recommendation": "Avoid combination; if pain control requires an opioid consider alternatives such as codeine with close monitoring; if used together monitor for serotonin syndrome symptoms"
+    },
+    {
+      "drugs": ["ssri", "maoi"],
+      "severity": "high",
+      "mechanism": "MAO inhibitors prevent breakdown of serotonin; SSRIs increase synaptic serotonin; combination causes life-threatening serotonin syndrome",
+      "clinical_recommendation": "Absolutely contraindicated; allow a washout of at least 14 days after stopping an MAOI before starting an SSRI, and at least 14 days (5 weeks for fluoxetine) after stopping an SSRI before starting an MAOI"
+    },
+    {
+      "drugs": ["sildenafil", "nitrates"],
+      "severity": "high",
+      "mechanism": "Both drugs potentiate nitric-oxide-mediated cGMP accumulation causing profound, potentially fatal hypotension",
+      "clinical_recommendation": "Absolutely contraindicated; do not administer any nitrate within 24 hours of sildenafil (48 hours for tadalafil)"
+    },
+    {
+      "drugs": ["lisinopril", "spironolactone"],
+      "severity": "high",
+      "mechanism": "Both agents reduce potassium excretion; combination significantly increases risk of life-threatening hyperkalaemia",
+      "clinical_recommendation": "Use with extreme caution only when clearly indicated (e.g., heart failure with close monitoring); check serum potassium and renal function within 1 week of starting or dose adjustment"
+    },
+    {
+      "drugs": ["digoxin", "amiodarone"],
+      "severity": "high",
+      "mechanism": "Amiodarone inhibits P-glycoprotein and reduces renal clearance of digoxin, raising plasma digoxin concentrations by up to 100%",
+      "clinical_recommendation": "Reduce digoxin dose by 30-50% when amiodarone is started; monitor digoxin levels and ECG closely; watch for signs of digoxin toxicity"
+    },
+    {
+      "drugs": ["methotrexate", "nsaid"],
+      "severity": "high",
+      "mechanism": "NSAIDs reduce renal blood flow and compete for tubular secretion with methotrexate, causing accumulation and severe toxicity",
+      "clinical_recommendation": "Avoid NSAIDs during high-dose methotrexate therapy; for low-dose regimens proceed with caution and monitor FBC, LFTs, and renal function"
+    },
+    {
+      "drugs": ["clopidogrel", "omeprazole"],
+      "severity": "medium",
+      "mechanism": "Omeprazole inhibits CYP2C19 which is required to convert clopidogrel to its active metabolite, reducing antiplatelet efficacy by up to 50%",
+      "clinical_recommendation": "Prefer pantoprazole (weaker CYP2C19 inhibitor) for gastroprotection; if omeprazole is required, assess individual cardiovascular risk versus GI benefit"
+    },
+    {
+      "drugs": ["fluconazole", "warfarin"],
+      "severity": "high",
+      "mechanism": "Fluconazole potently inhibits CYP2C9, the main enzyme metabolising warfarin S-enantiomer, causing marked INR elevation",
+      "clinical_recommendation": "Reduce warfarin dose by approximately 25-50% when adding fluconazole; monitor INR every 1-2 days during co-administration and after cessation"
+    },
+    {
+      "drugs": ["ciprofloxacin", "theophylline"],
+      "severity": "high",
+      "mechanism": "Ciprofloxacin inhibits CYP1A2 and reduces theophylline clearance by up to 30%, risking theophylline toxicity (seizures, arrhythmias)",
+      "clinical_recommendation": "Reduce theophylline dose by 30-50% and monitor serum theophylline levels; consider alternative antibiotics if possible"
+    },
+    {
+      "drugs": ["lithium", "ibuprofen"],
+      "severity": "high",
+      "mechanism": "NSAIDs reduce renal prostaglandin synthesis, decreasing lithium clearance and increasing plasma lithium concentrations by 25-60%",
+      "clinical_recommendation": "Avoid NSAIDs in patients on lithium; use paracetamol for analgesia; if NSAID is essential, monitor lithium levels closely and adjust dose accordingly"
+    },
+    {
+      "drugs": ["metoprolol", "verapamil"],
+      "severity": "high",
+      "mechanism": "Additive negative chronotropic and dromotropic effects on the sinoatrial and atrioventricular nodes can cause severe bradycardia, heart block, or asystole",
+      "clinical_recommendation": "Avoid IV verapamil in patients on any beta-blocker; use oral combination only with extreme caution, continuous ECG monitoring, and cardiac resuscitation facilities available"
+    },
+    {
+      "drugs": ["tacrolimus", "fluconazole"],
+      "severity": "high",
+      "mechanism": "Fluconazole inhibits CYP3A4 and P-glycoprotein, substantially increasing tacrolimus plasma levels and risk of nephrotoxicity",
+      "clinical_recommendation": "Reduce tacrolimus dose empirically (often by 50%) when starting fluconazole; measure tacrolimus trough levels every 2-3 days until stable; monitor renal function"
+    },
+    {
+      "drugs": ["amlodipine", "simvastatin"],
+      "severity": "medium",
+      "mechanism": "Amlodipine inhibits CYP3A4-mediated metabolism of simvastatin, increasing simvastatin AUC by approximately 77% and raising myopathy risk",
+      "clinical_recommendation": "Do not exceed simvastatin 20 mg/day when co-prescribed with amlodipine; consider switching to atorvastatin or rosuvastatin which are less affected"
+    },
+    {
+      "drugs": ["rifampicin", "oral_contraceptives"],
+      "severity": "high",
+      "mechanism": "Rifampicin is a powerful inducer of CYP3A4 and reduces plasma oestrogen and progestogen levels by up to 85%, causing contraceptive failure",
+      "clinical_recommendation": "Recommend additional non-hormonal contraception during rifampicin therapy and for at least 4 weeks after cessation; consider alternative long-acting contraception"
+    },
+    {
+      "drugs": ["gentamicin", "furosemide"],
+      "severity": "high",
+      "mechanism": "Both agents are independently nephrotoxic and ototoxic; co-administration is synergistically toxic to renal tubular cells and cochlear hair cells",
+      "clinical_recommendation": "Avoid combination where possible; if essential monitor renal function daily, gentamicin levels at each dose, and audiological function; ensure adequate hydration"
+    },
+    {
+      "drugs": ["codeine", "benzodiazepine"],
+      "severity": "high",
+      "mechanism": "Combined CNS and respiratory depression from opioid and benzodiazepine can cause fatal respiratory arrest, particularly in CYP2D6 ultra-rapid metabolisers",
+      "clinical_recommendation": "Avoid concurrent use; if combination is unavoidable prescribe the lowest effective doses, limit duration, and counsel patient on signs of excessive sedation; have naloxone available"
+    },
+    {
+      "drugs": ["metformin", "contrast_dye"],
+      "severity": "high",
+      "mechanism": "Iodinated contrast media can cause acute kidney injury, reducing metformin clearance and precipitating potentially fatal metformin-associated lactic acidosis",
+      "clinical_recommendation": "Withhold metformin 48 hours before elective procedures requiring iodinated contrast; restart only after renal function is confirmed normal post-procedure"
+    }
+  ],
+  "allergy_classes": {
+    "penicillin": ["penicillin", "amoxicillin", "ampicillin", "piperacillin", "nafcillin", "oxacillin", "dicloxacillin", "flucloxacillin", "benzylpenicillin", "phenoxymethylpenicillin"],
+    "cephalosporin": ["cephalexin", "cefazolin", "cefuroxime", "ceftriaxone", "cefepime", "cefaclor", "cefotaxime", "ceftazidime"],
+    "sulfonamide": ["sulfamethoxazole", "trimethoprim-sulfamethoxazole", "sulfadiazine", "sulfasalazine"],
+    "fluoroquinolone": ["ciprofloxacin", "levofloxacin", "moxifloxacin", "ofloxacin", "norfloxacin"],
+    "macrolide": ["azithromycin", "clarithromycin", "erythromycin", "roxithromycin"],
+    "nsaid": ["ibuprofen", "naproxen", "diclofenac", "celecoxib", "indomethacin", "ketorolac", "meloxicam", "piroxicam", "aspirin"],
+    "statin": ["simvastatin", "atorvastatin", "rosuvastatin", "pravastatin", "fluvastatin", "lovastatin"],
+    "ace_inhibitor": ["lisinopril", "enalapril", "ramipril", "captopril", "perindopril", "quinapril"],
+    "beta_blocker": ["metoprolol", "atenolol", "propranolol", "bisoprolol", "carvedilol", "nadolol", "labetalol", "nebivolol"],
+    "benzodiazepine": ["diazepam", "lorazepam", "alprazolam", "clonazepam", "midazolam", "temazepam", "nitrazepam", "oxazepam"],
+    "ssri": ["fluoxetine", "sertraline", "paroxetine", "escitalopram", "citalopram", "fluvoxamine"],
+    "maoi": ["phenelzine", "tranylcypromine", "selegiline", "isocarboxazid", "moclobemide"],
+    "tetracycline": ["doxycycline", "tetracycline", "minocycline", "oxytetracycline"],
+    "nitrate": ["nitroglycerin", "glyceryl_trinitrate", "isosorbide_mononitrate", "isosorbide_dinitrate", "nitrates"],
+    "opioid": ["codeine", "morphine", "oxycodone", "hydrocodone", "fentanyl", "tramadol", "buprenorphine", "hydromorphone"]
+  },
+  "cross_class_allergies": {
+    "penicillin": ["cephalosporin"],
+    "cephalosporin": ["penicillin"],
+    "sulfonamide": ["thiazide", "furosemide"],
+    "fluoroquinolone": []
+  }
+}
