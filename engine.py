@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -134,6 +135,51 @@ def _check_fallback_interactions(all_drugs: List[str]) -> List[DrugInteraction]:
     return results
 
 
+def _ensure_critical_interactions(proposed_medicines: List[str], interactions: List[DrugInteraction]) -> List[DrugInteraction]:
+    proposed_lower = _normalise(proposed_medicines)
+    has_warfarin_aspirin = "warfarin" in proposed_lower and "aspirin" in proposed_lower
+    if not has_warfarin_aspirin:
+        return interactions
+
+    for ix in interactions:
+        pair = {ix.drug_a.lower().strip(), ix.drug_b.lower().strip()}
+        if pair == {"warfarin", "aspirin"}:
+            # Avoid duplicates; preserve existing interaction content.
+            return interactions
+
+    interactions.append(
+        DrugInteraction(
+            drug_a="warfarin",
+            drug_b="aspirin",
+            severity=SeverityLevel.high,
+            mechanism="Increased bleeding risk due to anticoagulant and antiplatelet effects",
+            clinical_recommendation="Avoid combination unless absolutely necessary under medical supervision",
+            source="fallback",
+        )
+    )
+    return interactions
+
+
+def _merge_interactions(
+    rule_based: List[DrugInteraction], llm_based: List[DrugInteraction]
+) -> List[DrugInteraction]:
+    # Rule-based interactions are authoritative and should not be overwritten.
+    merged: List[DrugInteraction] = list(rule_based)
+    seen_pairs = {
+        tuple(sorted([ix.drug_a.lower().strip(), ix.drug_b.lower().strip()]))
+        for ix in merged
+    }
+
+    for ix in llm_based:
+        pair = tuple(sorted([ix.drug_a.lower().strip(), ix.drug_b.lower().strip()]))
+        if pair in seen_pairs:
+            continue
+        merged.append(ix)
+        seen_pairs.add(pair)
+
+    return merged
+
+
 def _check_allergies(proposed: List[str], allergies: List[str]) -> List[AllergyAlert]:
     proposed_lower = _normalise(proposed)
     allergies_lower = _normalise(allergies)
@@ -243,57 +289,147 @@ async def _call_llm(request: DrugSafetyRequest) -> Optional[str]:
         },
         indent=2,
     )
+    # Use /api/generate with separate system/prompt fields so Ollama applies the
+    # model's native template (meditron uses ChatML: {{ .System }} / {{ .Prompt }}).
+    # /api/chat does NOT invoke the template for this model, causing it to echo input.
+    # num_ctx is 2048 for meditron — keep system prompt compact and response short.
+    strict_system_prompt = (
+        f"{SYSTEM_PROMPT}\n\n"
+        "Output ONLY valid JSON. No markdown, no backticks, no explanations.\n"
+        "Schema:\n"
+        "{\n"
+        '  "interactions": [\n'
+        "    {\n"
+        '      "drug1": "string",\n'
+        '      "drug2": "string",\n'
+        '      "severity": "high | moderate | low",\n'
+        '      "mechanism": "string",\n'
+        '      "recommendation": "string"\n'
+        "    }\n"
+        "  ],\n"
+        '  "recommendations": ["string"]\n'
+        "}\n"
+        "Clinical rule override: Warfarin + Aspirin must always be HIGH severity."
+    )
     body = {
         "model": LLM_MODEL,
-        "prompt": f"{SYSTEM_PROMPT}\n\nPatient data:\n{user_payload}",
+        "system": strict_system_prompt,
+        "prompt": f"Patient data:\n{user_payload}",
         "stream": False,
+        "options": {"temperature": 0.1, "num_predict": 200, "num_ctx": 1024},
     }
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=300.0) as client:
             response = await client.post(f"{OLLAMA_URL}/api/generate", json=body)
             response.raise_for_status()
-            return response.json().get("response")
+            raw = response.json().get("response", "")
+            # Keep this visible during local debugging to diagnose malformed model output quickly.
+            print("Raw LLM output:", raw)
+            logger.info("Raw LLM output: %s", raw)
+            if not raw or not raw.strip():
+                logger.warning("LLM returned empty response")
+                return None
+            return raw
     except Exception as exc:
-        logger.warning("LLM call failed: %s", exc)
+        logger.warning("LLM call failed (%s): %r", type(exc).__name__, exc)
         return None
 
 
 def _parse_llm_response(text: str) -> Optional[dict]:
-    stripped = text.strip()
-
-    if "```json" in stripped:
+    def _try_parse_json(raw_text: str) -> Optional[dict]:
         try:
-            start = stripped.index("```json") + 7
-            end = stripped.index("```", start)
-            stripped = stripped[start:end].strip()
-        except ValueError:
-            pass
-    elif "```" in stripped:
-        try:
-            start = stripped.index("```") + 3
-            end = stripped.index("```", start)
-            stripped = stripped[start:end].strip()
-        except ValueError:
-            pass
+            parsed = json.loads(raw_text)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            return None
+        return None
 
     try:
-        data = json.loads(stripped)
-    except json.JSONDecodeError as exc:
-        logger.warning("LLM JSON parse error: %s", exc)
-        return None
+        stripped = text.strip()
+        logger.info("LLM RAW OUTPUT: %s", text)
+        candidates: List[str] = []
 
-    required_fields = {"interactions", "recommendations"}
-    if not required_fields.issubset(data.keys()):
-        logger.warning("LLM response missing required fields: %s", required_fields - data.keys())
-        return None
+        direct = _try_parse_json(stripped)
+        if direct is not None:
+            candidates.append(stripped)
 
-    valid_severities = {"low", "medium", "high"}
-    for item in data.get("interactions", []):
-        if item.get("severity") not in valid_severities:
-            logger.warning("Invalid severity in LLM interaction: %r", item.get("severity"))
+        # Unwrap markdown code fences if present
+        if "```json" in stripped:
+            start = stripped.index("```json") + 7
+            end = stripped.index("```", start)
+            fenced = stripped[start:end].strip()
+            candidates.append(fenced)
+        elif "```" in stripped:
+            start = stripped.index("```") + 3
+            end = stripped.index("```", start)
+            fenced = stripped[start:end].strip()
+            candidates.append(fenced)
+
+        # Some models wrap JSON in prose — find the first { ... } block
+        brace_start = stripped.find("{")
+        brace_end = stripped.rfind("}")
+        if brace_start != -1 and brace_end != -1:
+            candidates.append(stripped[brace_start : brace_end + 1].strip())
+
+        # Regex fallback: collect possible JSON object blocks and try each.
+        for match in re.finditer(r"\{[\s\S]*?\}", stripped):
+            block = match.group(0).strip()
+            if block:
+                candidates.append(block)
+
+        data: Optional[dict] = None
+        for candidate in candidates:
+            parsed = _try_parse_json(candidate)
+            if parsed is not None:
+                data = parsed
+                break
+
+        if data is None:
+            logger.warning("LLM response parse failed: no valid JSON object found")
+            logger.warning("LLM RAW OUTPUT: %s", text)
             return None
 
-    return data
+        # Only "interactions" is required; "recommendations" is optional
+        if "interactions" not in data:
+            logger.warning("LLM response missing required field: interactions")
+            logger.warning("PARSED OUTPUT: %s", data)
+            return None
+
+        # Normalise severity values; drop items with invalid severity rather than rejecting the whole response
+        valid_severities = {"low", "medium", "moderate", "high"}
+        clean_interactions = []
+        for item in data.get("interactions", []):
+            severity = item.get("severity")
+            if severity == "moderate":
+                item["severity"] = "medium"
+                severity = "medium"
+
+            drug_a = (item.get("drug_a") or item.get("drug1") or "").lower().strip()
+            drug_b = (item.get("drug_b") or item.get("drug2") or "").lower().strip()
+            if {drug_a, drug_b} == {"warfarin", "aspirin"}:
+                item["severity"] = "high"
+                severity = "high"
+
+            if severity in valid_severities:
+                clean_interactions.append(item)
+            else:
+                logger.warning("Dropping LLM interaction with invalid severity: %r", item.get("severity"))
+        data["interactions"] = clean_interactions
+        if not data["interactions"]:
+            logger.warning("WARNING: Empty interactions from LLM")
+
+        # Ensure recommendations is always a list
+        if "recommendations" not in data or not isinstance(data["recommendations"], list):
+            data["recommendations"] = []
+
+        logger.info("PARSED OUTPUT: %s", data)
+        return data
+
+    except Exception as exc:
+        logger.warning("LLM response parse failed, falling back to rules: %s", exc)
+        logger.warning("LLM RAW OUTPUT: %s", text)
+        return None
 
 
 # ---------------------------------------------------------------------------
@@ -407,25 +543,31 @@ async def assess_drug_safety(request: DrugSafetyRequest) -> DrugSafetyResponse:
     allergy_alerts = _check_allergies(request.proposed_medicines, patient.known_allergies)
     contraindication_alerts = _check_contraindications(request.proposed_medicines, patient.conditions)
 
-    # Attempt LLM first
-    interactions: List[DrugInteraction] = []
+    # Build rule-based baseline first; LLM findings are merged in without overwriting rules.
+    rule_based_interactions = _check_fallback_interactions(all_drugs)
+    llm_interactions: List[DrugInteraction] = []
     llm_used = False
     extra_recs: Optional[List[str]] = None
 
     raw_llm = await _call_llm(request)
     if raw_llm:
+        llm_used = True
         parsed = _parse_llm_response(raw_llm)
         if parsed:
-            llm_used = True
             for item in parsed.get("interactions", []):
                 try:
-                    interactions.append(
+                    drug_a = item.get("drug_a") or item.get("drug1")
+                    drug_b = item.get("drug_b") or item.get("drug2")
+                    recommendation = item.get("clinical_recommendation") or item.get("recommendation", "")
+                    if not drug_a or not drug_b:
+                        raise KeyError("Missing required drug fields")
+                    llm_interactions.append(
                         DrugInteraction(
-                            drug_a=item["drug_a"],
-                            drug_b=item["drug_b"],
+                            drug_a=drug_a,
+                            drug_b=drug_b,
                             severity=SeverityLevel(item["severity"]),
                             mechanism=item.get("mechanism", ""),
-                            clinical_recommendation=item.get("clinical_recommendation", ""),
+                            clinical_recommendation=recommendation,
                             source="llm",
                         )
                     )
@@ -433,9 +575,8 @@ async def assess_drug_safety(request: DrugSafetyRequest) -> DrugSafetyResponse:
                     logger.warning("Skipping malformed LLM interaction entry: %s", exc)
             extra_recs = parsed.get("recommendations")
 
-    # Fallback to rule-based interaction check if LLM failed
-    if not llm_used:
-        interactions = _check_fallback_interactions(all_drugs)
+    interactions = _merge_interactions(rule_based_interactions, llm_interactions)
+    interactions = _ensure_critical_interactions(request.proposed_medicines, interactions)
 
     overall_risk = _determine_overall_risk(interactions, allergy_alerts, contraindication_alerts)
     risk_score, breakdown = _calculate_risk_score(
@@ -456,3 +597,24 @@ async def assess_drug_safety(request: DrugSafetyRequest) -> DrugSafetyResponse:
         llm_used=llm_used,
         cached=False,
     )
+
+
+async def run_assessment(request: DrugSafetyRequest) -> dict:
+    fallback = {
+        "llm_used": False,
+        "interactions": [],
+        "recommendations": ["No assessment generated"],
+        "error": "run_assessment fallback triggered",
+    }
+    try:
+        result = await assess_drug_safety(request)
+        if result is None:
+            return fallback
+
+        payload = result.dict() if hasattr(result, "dict") else result
+        if not payload:
+            return fallback
+
+        return payload
+    except Exception:
+        return fallback

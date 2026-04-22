@@ -20,6 +20,7 @@ from engine import (
     _check_contraindications,
     _check_fallback_interactions,
     _determine_overall_risk,
+    _parse_llm_response,
     assess_drug_safety,
 )
 from models import (
@@ -458,3 +459,28 @@ class TestIntegrationFallback:
         with patch("engine._call_llm", new=AsyncMock(return_value=None)):
             result = await assess_drug_safety(req)
         assert 0 <= result.risk_score <= 100
+
+
+# ===========================================================================
+# LLM parser robustness
+# ===========================================================================
+
+class TestLlmParser:
+    def test_parses_markdown_fenced_json(self):
+        raw = """```json
+{"interactions":[{"drug_a":"warfarin","drug_b":"aspirin","severity":"high","mechanism":"x","clinical_recommendation":"y"}],"recommendations":["z"]}
+```"""
+        parsed = _parse_llm_response(raw)
+        assert parsed is not None
+        assert len(parsed["interactions"]) == 1
+
+    def test_parses_prose_wrapped_json(self):
+        raw = (
+            "Here is your result:\n"
+            '{"interactions":[{"drug_a":"warfarin","drug_b":"aspirin","severity":"high","mechanism":"x","clinical_recommendation":"y"}],'
+            '"recommendations":["monitor INR"]}\n'
+            "Done."
+        )
+        parsed = _parse_llm_response(raw)
+        assert parsed is not None
+        assert parsed["interactions"][0]["severity"] == "high"
